@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "RAG + GCP + UPDS",
+    "title": "RAG + GCP",
     "technology": "Cloud SQL (pgvector) + FlashRank",
     "language": "Idioma"
   },
