@@ -381,7 +381,7 @@ if step_enabled 9 "Cloud SQL Database (PostgreSQL + pgvector)"; then
   REGION=${REGION:-us-central1}
   ask REGION "GCP region for Cloud SQL" "$REGION"
   ask INSTANCE_NAME "Cloud SQL instance name" "rag-postgres-instance"
-  ask DB_TIER "Instance tier" "db-custom-2-7680"
+  ask DB_TIER "Instance tier" "db-custom-1-3840"
   ask DB_NAME "Database name" "ragdb"
   ask DB_USER "Database user" "raguser"
   ask_secret DB_PASS "Database password"
