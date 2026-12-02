@@ -188,6 +188,7 @@ fi
 # =============================================================================
 if step_enabled 4 "Enable GCP Services (APIs)"; then
   SERVICES=(
+    serviceusage.googleapis.com
     iam.googleapis.com
     iamcredentials.googleapis.com
     sts.googleapis.com
@@ -248,6 +249,7 @@ if step_enabled 6 "IAM Policy Bindings"; then
     roles/iam.serviceAccountUser
     roles/storage.admin
     roles/cloudsql.client
+    roles/serviceusage.serviceUsageViewer
   )
   FRONTEND_ROLES=(
     roles/run.admin
