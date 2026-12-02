@@ -2,17 +2,24 @@
 
 ## Run locally with Docker Compose
 
-Requires Docker with the Compose plugin and a Gemini API key.
+Requires Docker with the Compose plugin and a Gemini API key. From the
+repository root, start the services with the launcher for your platform:
 
-From the repository root, create a `.env` file with your API key (this file is
-git-ignored):
+macOS or Linux:
 
 ```sh
-echo 'GEMINI_API_KEY="your-gemini-api-key"' > .env
-bash local.sh
+bash run.sh
 ```
 
-`local.sh` loads `.env` and builds and starts the services in the background.
+Windows Command Prompt:
+
+```bat
+run.bat
+```
+
+If `.env` does not exist, either launcher securely prompts for your Gemini API
+key and creates the git-ignored file. If it already exists, the launcher reuses
+it. Both build and start the services in the background.
 
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:8080 (docs at `/docs`, health at `/health`)
