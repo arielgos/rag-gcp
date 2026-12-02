@@ -96,16 +96,19 @@ bash workspace/wizard.sh
 ```
 
 The wizard walks through ten steps, asking for the data each step needs and
-showing every `gcloud` command before running it:
+showing every `gcloud` command before running it. Commands are never run
+silently: confirm each command, then retry or continue if it fails.
 
 1. **Authentication**: reuses the active `gcloud` account or logs in.
 2. **Project**: asks for a project ID, creates the project if it does not
    exist, and sets it as the active configuration.
 3. **Billing**: lists your billing accounts and links the chosen one.
-4. **Service activation**: enables the required APIs (IAM, STS, Cloud Run,
-   Cloud Build, Artifact Registry, Cloud SQL, Generative Language).
+4. **Service activation**: enables the required APIs (IAM, IAM Credentials,
+   STS, Cloud Run, Cloud Build, Artifact Registry, Cloud SQL, Generative
+   Language, and the Cloud SQL component service).
 5. **Service accounts**: creates the backend and frontend deployer/runtime
-   service accounts.
+   service accounts. The wizard supplies their names and derives the
+   `@<project-id>.iam.gserviceaccount.com` emails.
 6. **IAM bindings**: grants each service account its roles (Cloud Run admin,
    Cloud Build editor, Artifact Registry writer, service account user, storage
    admin, and Cloud SQL client for the backend).
@@ -114,17 +117,18 @@ showing every `gcloud` command before running it:
    both service accounts.
 8. **Artifact Registry**: creates the Docker repository for frontend images
    and, optionally, `cloud-run-source-deploy` for backend source deploys.
-9. **Cloud SQL**: creates a PostgreSQL 15 instance with Google ML integration,
-   the database, and the user, then offers to open `gcloud sql connect` so you
-   can run `CREATE EXTENSION IF NOT EXISTS vector;` for pgvector.
+9. **Cloud SQL**: creates a PostgreSQL 15 instance with Google ML integration
+   enabled, creates the selected database and database user, then offers to
+   open `gcloud sql connect` so you can run
+   `CREATE EXTENSION IF NOT EXISTS vector;` for pgvector.
 10. **Summary**: prints the values needed for the GitHub Actions secrets and
     variables below, including the full Workload Identity provider resource
-    name, the service account emails, and the Cloud SQL connection name.
+    name, project number, service account emails, region, Artifact Registry
+    repository, SQL instance and connection name, database name, and database
+    user.
 
-Every step can be skipped, each command asks for confirmation and offers a
-retry on failure, and existing resources are detected and reused, so the wizard
-is safe to re-run on a partially provisioned project. The commands it runs are
-also listed in `workspace/commands.sh` for non-interactive reference.
+Optional steps can be skipped, while existing resources are detected and
+reused, so the wizard is safe to re-run on a partially provisioned project.
 
 ## Deploy the backend to Cloud Run
 
@@ -135,21 +139,29 @@ APIs, Workload Identity Federation, and service accounts.
 
 Configure these GitHub Actions repository secrets:
 
-- `GCP_PROJECT_ID`
-- `GCP_WORKLOAD_IDENTITY_PROVIDER` (the full provider resource name printed in
-  the wizard's summary)
-- `GEMINI_API_KEY`
-- `DB_USER`
-- `DB_PASS`
+- `GCP_PROJECT_ID`: the project ID selected in the wizard.
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`: the full provider resource name printed in
+  the wizard's summary.
+- `GEMINI_API_KEY`: the Gemini API key used by the backend.
+- `DB_USER`: the database user selected in the wizard.
+- `DB_PASS`: the database password entered in the wizard.
 
-Also set the required repository variable `CLOUD_SQL_INSTANCE_CONNECTION_NAME`
-to the Cloud SQL instance connection name (`project:region:instance`). The
-workflow defaults `DB_NAME` to `ragdb`. Set the required
-`BACKEND_RUNTIME_SERVICE_ACCOUNT` repository variable to the backend service
-account email created by the wizard. This account is used both to
-authenticate the workflow through Workload Identity Federation and as the
-Cloud Run runtime identity. The Cloud SQL instance must contain the database
-configured by `DB_NAME` and support pgvector.
+Also configure these repository variables:
+
+- `CLOUD_SQL_INSTANCE_CONNECTION_NAME`: required; use the
+  `project:region:instance` connection name printed in the wizard's summary.
+- `BACKEND_RUNTIME_SERVICE_ACCOUNT`: required; use the backend service account
+  email printed in the wizard's summary. This account authenticates the workflow
+  through Workload Identity Federation and serves as the Cloud Run runtime
+  identity.
+- `DB_NAME`: optional; defaults to `ragdb`, and must match the database created
+  by the wizard.
+- `CLOUD_RUN_SERVICE`: optional; defaults to `rag-gcp-backend`.
+- `CLOUD_RUN_REGION`: optional; defaults to `us-central1` and should match the
+  Cloud SQL and Artifact Registry region used by the wizard.
+
+The Cloud SQL instance must contain the database configured by `DB_NAME` and
+support pgvector.
 
 The backend is deployed with unauthenticated access so the browser frontend can
 call it. The API has no application authentication, so its upload, query, and
@@ -165,9 +177,10 @@ Configure these additional repository variables:
 
 - `VITE_API_URL`: the backend's public HTTPS origin, without a path. This is
   embedded during the Docker build; changing it requires redeployment.
-- `ARTIFACT_REGISTRY_REPOSITORY`: the name of an existing Docker repository in
-  the `CLOUD_RUN_REGION` region (defaults to `us-central1`). The deployer needs
-  Artifact Registry Writer access, as granted by the wizard.
+- `ARTIFACT_REGISTRY_REPOSITORY`: required; the name of the Docker repository
+  created in the wizard (for example, `rag-gcp-artifacts`).
+- `CLOUD_RUN_REGION`: optional; defaults to `us-central1` and must match the
+  region used to create the Artifact Registry repository.
 - `FRONTEND_RUNTIME_SERVICE_ACCOUNT`: an existing, dedicated runtime service
   account email created by the wizard. It is used both to authenticate
   the workflow through Workload Identity Federation and as the Cloud Run
