@@ -148,7 +148,7 @@ fi
 # STEP 2: Project
 # =============================================================================
 banner "STEP 2: Project"
-ask PROJECT_ID "GCP Project ID" "rag-gcp-upds-22"
+ask PROJECT_ID "GCP Project ID" "rag-gcp-22"
 export PROJECT_ID
 
 if gcloud projects describe "$PROJECT_ID" >/dev/null 2>&1; then
