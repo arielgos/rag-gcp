@@ -110,15 +110,15 @@ silently: confirm each command, then retry or continue if it fails.
 2. **Project**: asks for a project ID, creates the project if it does not
    exist, and sets it as the active configuration.
 3. **Billing**: lists your billing accounts and links the chosen one.
-4. **Service activation**: enables the required APIs (IAM, IAM Credentials,
-   STS, Cloud Run, Cloud Build, Artifact Registry, Cloud SQL, Generative
-   Language, and the Cloud SQL component service).
+4. **Service activation**: enables the required APIs (Service Usage, IAM, IAM
+   Credentials, STS, Cloud Run, Cloud Build, Artifact Registry, Cloud SQL,
+   Generative Language, and the Cloud SQL component service).
 5. **Service accounts**: creates the backend and frontend deployer/runtime
    service accounts. The wizard supplies their names and derives the
    `@<project-id>.iam.gserviceaccount.com` emails.
 6. **IAM bindings**: grants each service account its roles (Cloud Run admin,
    Cloud Build editor, Artifact Registry writer, service account user, storage
-   admin, and Cloud SQL client for the backend).
+   admin, and Cloud SQL client and Service Usage viewer for the backend).
 7. **Workload Identity Federation**: creates the identity pool and GitHub OIDC
    provider restricted to your repository, and lets the repository impersonate
    both service accounts.
@@ -169,6 +169,32 @@ Also configure these repository variables:
 
 The Cloud SQL instance must contain the database configured by `DB_NAME` and
 support pgvector.
+
+### Troubleshoot Cloud SQL API validation
+
+If deployment reports that it skipped validating the Cloud SQL APIs because of
+an issue contacting Service Usage, the message alone does not establish whether
+the APIs are disabled or explain a subsequent deployment failure. Check the
+rest of the GitHub Actions log for the actual error.
+
+An administrator can enable the APIs in the Cloud Run project and allow the
+backend deployment service account to inspect their state:
+
+```sh
+gcloud services enable serviceusage.googleapis.com sql-component.googleapis.com sqladmin.googleapis.com \
+  --project PROJECT_ID
+gcloud projects add-iam-policy-binding PROJECT_ID \
+  --member="serviceAccount:BACKEND_SERVICE_ACCOUNT_EMAIL" \
+  --role=roles/serviceusage.serviceUsageViewer
+```
+
+Replace `PROJECT_ID` with `GCP_PROJECT_ID` and
+`BACKEND_SERVICE_ACCOUNT_EMAIL` with `BACKEND_RUNTIME_SERVICE_ACCOUNT`.
+Alternatively, rerun steps 4 and 6 of the wizard. Enabling APIs requires
+`serviceusage.services.enable`; granting the role requires permission to change
+project IAM policy. If the SQL instance is in another project, also enable the
+Cloud SQL Admin API and grant the backend service account Cloud SQL Client in
+the instance's project. Retry deployment after changes propagate.
 
 The backend is deployed with unauthenticated access so the browser frontend can
 call it. The API has no application authentication, so its upload, query, and
